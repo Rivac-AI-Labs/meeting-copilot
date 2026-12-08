@@ -65,7 +65,7 @@ Sign in with your claude.ai account. No API key is needed.
 ### 3. Download and start
 
 ```
-git clone https://github.com/RohanRVC/meeting-copilot.git
+git clone https://github.com/Rivac-AI-Labs/meeting-copilot.git
 cd meeting-copilot
 .\start.bat
 ```
