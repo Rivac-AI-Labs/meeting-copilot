@@ -9,6 +9,8 @@
 
 Built by [**Rivac AI Labs**](https://rivaclabs.com/), the AI agency that stays accountable after launch.
 
+![Meeting Copilot: chat history, live transcript, and the answer to "What do I say next?"](docs/screenshot.png)
+
 [Features](#features) · [Run it locally](#run-it-locally) · [How to use](#how-to-use) ·
 [Privacy](#where-your-data-goes) · [Rivac AI Labs](#about-rivac-ai-labs)
 
