@@ -1,0 +1,467 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Meeting Copilot</title>
+<link rel="icon" href="data:,">
+<style>
+  :root { --bg:#0f1115; --panel:#181b22; --line:#2a2f3a; --text:#e8eaf0; --dim:#9098a8; --accent:#d97757; --me:#6fb3ff; --them:#8fd88f; }
+  * { box-sizing:border-box; }
+  [hidden] { display:none !important; }
+  body { margin:0; background:var(--bg); color:var(--text); font:15px/1.5 "Segoe UI",system-ui,sans-serif; height:100vh; display:flex; flex-direction:column; color-scheme:dark; }
+  header { display:flex; flex-wrap:wrap; gap:8px; align-items:center; padding:10px 14px; border-bottom:1px solid var(--line); }
+  select, button, input, textarea { font:inherit; color:var(--text); background:var(--panel); border:1px solid var(--line); border-radius:8px; padding:6px 10px; }
+  select { max-width:210px; }
+  button { cursor:pointer; }
+  button:hover { border-color:var(--accent); }
+  button:disabled { opacity:.5; cursor:default; }
+  input[type=checkbox] { accent-color:var(--accent); width:16px; height:16px; }
+  .primary { background:var(--accent); border-color:var(--accent); color:#1b0f0a; font-weight:600; }
+  .tab.on { border-color:var(--accent); }
+  .push { margin-left:auto; }
+  label.check { display:flex; gap:6px; align-items:center; cursor:pointer; }
+  #status { color:var(--dim); font-size:12px; padding:3px 14px; min-height:24px; }
+  main { flex:1; display:grid; gap:12px; padding:0 14px 14px; min-height:0; }
+  #meeting { grid-template-columns:220px 1fr 1.4fr; }
+  .chat { display:flex; gap:4px; margin-bottom:6px; }
+  .chat .open { flex:1; min-width:0; text-align:left; }
+  .chat .open span { display:block; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .chat .open small { display:block; color:var(--dim); font-size:12px; white-space:nowrap; }
+  .chat.on .open { border-color:var(--accent); background:#2a201d; }
+  .chat .tool { padding:2px 7px; align-self:flex-start; }
+  .summary { width:100%; margin-bottom:10px; }
+  #summaryText { white-space:pre-wrap; max-height:65vh; overflow:auto; margin-bottom:12px; }
+  .foot { padding:8px 14px; border-top:1px solid var(--line); }
+  .turn { padding-bottom:12px; margin-bottom:12px; border-bottom:1px solid var(--line); }
+  .turn .q { font-size:13px; color:var(--dim); }
+  .turn .a { white-space:pre-wrap; font-size:15px; color:var(--dim); }
+  .turn:last-child { border-bottom:0; }
+  .turn:last-child .a { font-size:20px; line-height:1.55; color:var(--text); }
+  #setup { grid-template-columns:240px 1fr; }
+  section { background:var(--panel); border:1px solid var(--line); border-radius:12px; display:flex; flex-direction:column; min-height:0; }
+  h2 { font-size:12px; text-transform:uppercase; letter-spacing:.08em; color:var(--dim); margin:0; padding:10px 14px; border-bottom:1px solid var(--line); display:flex; justify-content:space-between; align-items:center; }
+  h2 button { font-size:12px; padding:2px 8px; text-transform:none; letter-spacing:0; }
+  .scroll { overflow:auto; padding:10px 14px; flex:1; }
+  .line { margin-bottom:8px; } .line b { margin-right:6px; }
+  .Me b { color:var(--me); } .Them b { color:var(--them); }
+  #actions { display:flex; flex-wrap:wrap; gap:8px; padding:10px 14px; }
+  #next { flex-basis:100%; padding:14px; font-size:18px; }
+  #answer { position:relative; border-top:1px solid var(--line); }
+  #askForm { display:flex; gap:8px; padding:10px 14px; border-top:1px solid var(--line); }
+  #askForm input { flex:1; min-width:0; background:var(--bg); }
+  #modeList button { display:block; width:100%; text-align:left; margin-bottom:6px; }
+  #modeList button.on { border-color:var(--accent); background:#2a201d; }
+  .editor { gap:12px; padding:14px; overflow:auto; }
+  .row { display:flex; gap:8px; align-items:center; flex-wrap:wrap; }
+  .editor input[type=text], .editor textarea { background:var(--bg); }
+  #modeName { flex:1; font-size:18px; }
+  textarea { width:100%; resize:vertical; }
+  #prompt { min-height:150px; flex-shrink:0; }
+  #drop { border:2px dashed var(--line); border-radius:10px; padding:18px; text-align:center; cursor:pointer; color:var(--dim); }
+  #drop.over, #drop:hover { border-color:var(--accent); color:var(--text); }
+  .doc { display:flex; gap:10px; align-items:center; padding:7px 0; border-bottom:1px solid var(--line); }
+  .doc span { flex:1; overflow-wrap:anywhere; } .doc small { color:var(--dim); }
+  .off { opacity:.45; }
+  dialog { background:var(--panel); color:var(--text); border:1px solid var(--line); border-radius:12px; width:min(800px,94vw); padding:14px; }
+  dialog::backdrop { background:#000a; }
+  dialog input:not([type=checkbox]), dialog textarea { width:100%; background:var(--bg); margin-bottom:10px; }
+  #docText { height:60vh; }
+  @media (max-width:900px) { body { height:auto; } #meeting, #setup { grid-template-columns:1fr; } #meeting section { height:75vh; } #meeting section.side { height:30vh; } }
+</style>
+</head>
+<body>
+<header>
+  <button class="tab on" id="tabMeeting">Meeting</button>
+  <button class="tab" id="tabSetup">Modes &amp; notes</button>
+  <label>Mode <select id="modeSelect"></select></label>
+  <label class="check"><input type="checkbox" id="useNotes"> Use notes</label>
+  <label class="push" title="What others say: the speakers or headphones you hear them through">Meeting audio <select id="speaker"></select></label>
+  <label title="Your voice">Mic <select id="mic"></select></label>
+  <select id="model" title="Claude model">
+    <option value="sonnet">Sonnet</option>
+    <option value="haiku">Haiku</option>
+    <option value="opus">Opus (slower)</option>
+  </select>
+  <button id="listen" class="primary">Start listening</button>
+</header>
+<div id="status"><span id="claude"></span> <span id="state"></span></div>
+
+<main id="meeting">
+  <section class="side">
+    <h2>Chats <button id="newChat">+ New chat</button></h2>
+    <div class="scroll" id="chatList"></div>
+    <div class="foot"><button id="clear">Reset…</button></div>
+  </section>
+  <section>
+    <h2>Transcript</h2>
+    <div class="scroll" id="transcript"></div>
+  </section>
+  <section>
+    <div id="actions">
+      <button id="next" class="primary" data-mode="next">What do I say next?  (Ctrl+Enter)</button>
+      <button data-mode="explain">What do they mean?</button>
+      <button data-mode="questions">Questions to ask</button>
+      <button data-mode="summary">Summarize</button>
+    </div>
+    <div class="scroll" id="answer"></div>
+    <form id="askForm"><input id="question" placeholder="Ask anything..." autocomplete="off"><button>Ask</button></form>
+  </section>
+</main>
+
+<main id="setup" hidden>
+  <section>
+    <h2>Modes <button id="newMode">+ New</button></h2>
+    <div class="scroll" id="modeList"></div>
+  </section>
+  <section class="editor">
+    <div class="row"><input type="text" id="modeName" maxlength="80"><button id="deleteMode">Delete mode</button></div>
+    <div>System prompt</div>
+    <textarea id="prompt" placeholder="How Claude should answer in this mode: your role, the goal, tone, length..."></textarea>
+    <div class="row"><span>Notes</span><button id="addText" class="push">+ Write a note</button></div>
+    <div id="drop">Drop files here or click to upload<br><small>PDF, Word, PowerPoint, Excel, text, images, scans</small></div>
+    <input type="file" id="upload" multiple hidden>
+    <div id="docs"></div>
+  </section>
+</main>
+
+<dialog id="docDialog">
+  <input type="text" id="docName" placeholder="Title" maxlength="120">
+  <textarea id="docText" placeholder="Note text"></textarea>
+  <div class="row"><button id="docSave" class="primary">Save</button><button id="docClose">Cancel</button></div>
+</dialog>
+
+<dialog id="summaryDialog">
+  <h3 id="summaryTitle"></h3>
+  <div id="summaryText"></div>
+  <div class="row"><button id="summaryGo" class="primary"></button><button id="summaryCopy">Copy</button><button id="summaryClose" class="push">Close</button></div>
+</dialog>
+
+<dialog id="resetDialog">
+  <p>Stops listening and opens a blank chat. Earlier chats stay in the list.</p>
+  <p><label class="check"><input type="checkbox" id="wipeChats"> Also delete all chat history</label></p>
+  <p><label class="check"><input type="checkbox" id="wipeNotes"> Also delete all modes, prompts and notes</label></p>
+  <div class="row"><button id="resetGo" class="primary">Start fresh</button><button id="resetCancel">Cancel</button></div>
+</dialog>
+
+<script>
+const $ = id => document.getElementById(id);
+let modes = [], active = null, lines = [], listening = false, uploading = 0, current = null, editing = null;
+let chats = [], chatId = null, turns = [], live = null;   // live: the answer now streaming
+let summary = null;          // saved summary of the open chat
+const summarizing = new Set(), summaryErrors = {};
+const pending = {};          // unsaved edits to one mode
+let pendingId = null;
+let saveTimer = null, saving = Promise.resolve();
+
+async function post(path, body) {
+  const raw = body instanceof Blob;
+  const r = await fetch(path, { method:'POST', headers:{ 'X-Copilot':'1' }, body: raw ? body : JSON.stringify(body || {}) });
+  const data = await r.json();
+  if (!r.ok) throw new Error(data.error);
+  return data;
+}
+const say = text => $('state').textContent = text;
+const fail = e => say(e.message);
+const mode = () => modes.find(m => m.id === active);
+
+function apply(library) {
+  if (Object.keys(pending).length) Object.assign(library.modes.find(m => m.id === pendingId) || {}, pending);
+  modes = library.modes; active = library.active; showModes();
+}
+const change = (path, body) => flush().then(() => post(path, body)).then(d => { apply(d); return true; }).catch(e => { fail(e); return false; });
+
+function flush() {
+  clearTimeout(saveTimer);
+  if (Object.keys(pending).length) {
+    const id = pendingId, body = { id, ...pending };
+    for (const k in pending) delete pending[k];
+    saving = saving.then(() => post('/mode/update', body)).then(d => apply({ modes: d.modes, active })).catch(e => {
+      for (const k in body) if (k !== 'id' && !(k in pending)) pending[k] = body[k];   // keep for retry
+      pendingId = id; saveTimer = setTimeout(flush, 3000); fail(e);
+    });
+  }
+  return saving;
+}
+function edit(key, value) {
+  pending[key] = value; mode()[key] = value; pendingId = active;
+  clearTimeout(saveTimer); saveTimer = setTimeout(flush, 600);
+}
+
+function el(tag, props, ...kids) {
+  const node = Object.assign(document.createElement(tag), props); node.append(...kids); return node;
+}
+
+function showModes() {
+  const m = mode();
+  $('modeSelect').replaceChildren(...modes.map(x => new Option(x.name, x.id, false, x.id === active)));
+  $('modeList').replaceChildren(...modes.map(x => el('button', { textContent: x.name, className: x.id === active ? 'on' : '', onclick: () => change('/mode/select', { id: x.id }) })));
+  $('useNotes').checked = m.use_notes;
+  // Do not overwrite a field while it is being typed in.
+  if (document.activeElement !== $('modeName') || $('modeName').dataset.id !== m.id) $('modeName').value = m.name;
+  if (document.activeElement !== $('prompt') || $('prompt').dataset.id !== m.id) $('prompt').value = m.prompt;
+  $('modeName').dataset.id = $('prompt').dataset.id = m.id;
+  $('deleteMode').disabled = modes.length < 2;
+  $('docs').className = m.use_notes ? '' : 'off';
+  $('docs').replaceChildren(...m.docs.map(d => el('div', { className: 'doc' },
+    el('input', { type:'checkbox', checked: d.enabled, title:'Use this note', onchange: e => change('/doc/update', { mode: m.id, doc: d.id, enabled: e.target.checked }) }),
+    el('span', {}, d.name + ' ', el('small', { textContent: d.chars.toLocaleString() + ' characters' + (d.too_large ? ' · NOT USED: notes are too large' : '') })),
+    el('button', { textContent:'View / edit', onclick: () => openDoc(m.id, d.id) }),
+    el('button', { textContent:'Delete', onclick: () => confirm(`Delete "${d.name}"?`) && change('/doc/delete', { mode: m.id, doc: d.id }) }))));
+}
+
+async function openDoc(modeId, docId) {
+  try {
+    let doc = { name:'', text:'' };
+    if (docId) {
+      const r = await fetch(`/doc?mode=${modeId}&doc=${docId}`);
+      doc = await r.json();
+      if (!r.ok) throw new Error(doc.error);
+    }
+    editing = { mode: modeId, doc: docId };
+    $('docName').value = doc.name; $('docText').value = doc.text;
+    $('docDialog').showModal();
+  } catch (e) { fail(e); }
+}
+$('docClose').onclick = () => $('docDialog').close();
+$('docSave').onclick = async () => {
+  if (!$('docText').value.trim()) return;
+  const body = { ...editing, name: $('docName').value || 'Note', text: $('docText').value };
+  if (await change(editing.doc ? '/doc/update' : '/doc/add', body)) $('docDialog').close();
+  else alert('Not saved: ' + $('state').textContent);
+};
+
+async function uploadFiles(files) {
+  const target = active;
+  files = [...files];
+  uploading += files.length; showListening();
+  const problems = [];
+  for (const f of files) {
+    say(`Extracting ${f.name}...`);
+    try { apply(await post(`/doc/upload?mode=${target}&name=${encodeURIComponent(f.name)}`, f)); }
+    catch (e) { problems.push(e.message); }
+    uploading--; showListening();
+  }
+  say(problems.length ? problems.join('  ') : 'Notes saved.');
+}
+$('drop').onclick = () => $('upload').click();
+$('upload').onchange = e => { uploadFiles(e.target.files); e.target.value = ''; };
+for (const type of ['dragover', 'drop']) window.addEventListener(type, e => e.preventDefault());
+$('drop').ondragover = () => $('drop').classList.add('over');
+$('drop').ondragleave = () => $('drop').classList.remove('over');
+$('drop').ondrop = e => { $('drop').classList.remove('over'); uploadFiles(e.dataTransfer.files); };
+
+$('newMode').onclick = async () => { await change('/mode/create', { name:'New mode' }); $('modeName').focus(); $('modeName').select(); };
+$('deleteMode').onclick = () => confirm(`Delete the mode "${mode().name}" and its notes?`) && change('/mode/delete', { id: active });
+$('modeName').oninput = e => e.target.value.trim() && edit('name', e.target.value);
+$('modeName').onblur = () => flush();
+$('prompt').oninput = e => edit('prompt', e.target.value);
+$('prompt').onblur = () => flush();
+window.addEventListener('pagehide', () => {
+  if (Object.keys(pending).length) fetch('/mode/update', { method:'POST', keepalive:true, headers:{ 'X-Copilot':'1' }, body: JSON.stringify({ id: pendingId, ...pending }) });
+});
+$('addText').onclick = () => openDoc(active, null);
+$('useNotes').onchange = e => { edit('use_notes', e.target.checked); flush(); };
+$('modeSelect').onchange = e => change('/mode/select', { id: e.target.value });
+
+// Keep a panel at its newest text. Scrolling up pauses this; scrolling back down resumes it.
+function follower(box) {
+  let on = true, last = 0;
+  box.addEventListener('scroll', () => {
+    if (box.scrollHeight - box.scrollTop - box.clientHeight < 40) on = true;
+    else if (box.scrollTop < last) on = false;
+    last = box.scrollTop;
+  });
+  return force => { if (force) on = true; if (on) box.scrollTop = box.scrollHeight; };
+}
+const followAnswer = follower($('answer')), followTranscript = follower($('transcript'));
+
+function tab(setup) {
+  $('setup').hidden = !setup; $('meeting').hidden = setup;
+  $('tabSetup').classList.toggle('on', setup); $('tabMeeting').classList.toggle('on', !setup);
+  if (!setup) { followAnswer(); followTranscript(); }
+}
+$('tabSetup').onclick = () => tab(true);
+$('tabMeeting').onclick = () => { flush(); tab(false); };
+
+function fill(select, items, key) {
+  select.replaceChildren(...items.map(d => new Option(d.name.replace(' [Loopback]', ''), d.name)), new Option('Off', ''));
+  const saved = localStorage.getItem(key);
+  const match = [...select.options].find(o => o.text === saved);
+  if (match) match.selected = true;
+  select.onchange = () => localStorage.setItem(key, select.selectedOptions[0].text);
+}
+function showListening() {
+  $('listen').textContent = uploading ? 'Extracting notes...' : listening ? 'Stop listening' : 'Start listening';
+  $('listen').disabled = uploading > 0 && !listening;
+  $('mic').disabled = $('speaker').disabled = listening;
+}
+$('listen').onclick = async () => {
+  $('listen').disabled = true;
+  try {
+    await flush();
+    const pick = id => $(id).value || null;
+    await post(listening ? '/stop' : '/start', { mic: pick('mic'), speaker: pick('speaker') });
+    listening = !listening;
+    if (listening) tab(false);
+  } catch (e) { fail(e); }
+  showListening(); renderChats();
+  if (!listening) refreshDevices();
+};
+async function refreshDevices() {
+  if (listening || document.activeElement === $('mic') || document.activeElement === $('speaker')) return;
+  try {
+    const s = await (await fetch('/state')).json();
+    fill($('mic'), s.mics, 'mic'); fill($('speaker'), s.speakers, 'speaker');
+  } catch (e) {}
+}
+window.addEventListener('focus', refreshDevices);
+
+function render() {
+  const box = $('transcript');
+  box.replaceChildren(...lines.map(l => el('div', { className: 'line ' + l.speaker }, el('b', { textContent: l.speaker }), l.text)));
+  followTranscript();
+}
+
+const LABELS = { explain:'What do they mean?', questions:'Questions to ask', summary:'Summary' };
+const clean = text => text.replace(/\*\*/g, '');
+function turnNode(t) {
+  const label = t.kind === 'custom' ? t.question : LABELS[t.kind];   // "say next" shows only the words
+  return el('div', { className:'turn' }, ...(label ? [el('div', { className:'q', textContent: label })] : []),
+    el('div', { className:'a', textContent: clean(t.answer) }));
+}
+function renderTurns() {
+  const box = $('answer');
+  box.replaceChildren(...[...turns, ...(live ? [live] : [])].map(turnNode));
+  followAnswer();
+}
+
+function renderChats() {
+  $('chatList').replaceChildren(...chats.flatMap(c => {
+    const on = c.id === chatId, title = c.title || 'New chat';
+    const when = new Date(c.updated * 1000).toLocaleString([], { day:'numeric', month:'short', hour:'2-digit', minute:'2-digit' });
+    const row = el('div', { className: 'chat' + (on ? ' on' : '') },
+      el('button', { className:'open', title, onclick: () => chatAction('/chat/open', { id: c.id }) }, el('span', { textContent: title }), el('small', { textContent: when })));
+    if (on) row.append(
+      el('button', { className:'tool', textContent:'✎', title:'Rename', onclick: () => { const t = prompt('Chat name', c.title); if (t !== null) chatAction('/chat/rename', { id: c.id, title: t }); } }),
+      el('button', { className:'tool', textContent:'×', title:'Delete chat', onclick: () => confirm(`Delete "${title}" and its history?`) && chatAction('/chat/delete', { id: c.id }) }));
+    // Offered once the meeting is stopped; nothing is generated until asked for.
+    if (!on || listening || !(lines.length || summary)) return [row];
+    return [row, el('button', { className:'summary', textContent:'📋 Meeting summary', onclick: openSummary })];
+  }));
+}
+
+function showSummary() {
+  const busy = summarizing.has(chatId), added = summary ? lines.length - summary.lines : 0;
+  $('summaryTitle').textContent = (chats.find(c => c.id === chatId) || {}).title || 'Meeting summary';
+  $('summaryText').textContent = busy ? 'Generating summary…'
+    : summaryErrors[chatId] ? 'Could not generate: ' + summaryErrors[chatId]
+    : summary ? (added > 0 ? `(${added} new lines since this summary)\n\n` : '') + clean(summary.text)
+    : 'Summary, decisions, action items and pending points from the whole transcript.';
+  $('summaryGo').textContent = summary ? 'Generate again' : 'Generate summary';
+  $('summaryGo').disabled = busy;
+  $('summaryCopy').hidden = busy || !summary;
+  $('summaryCopy').textContent = 'Copy';
+}
+function openSummary() { showSummary(); $('summaryDialog').showModal(); }
+$('summaryClose').onclick = () => $('summaryDialog').close();
+$('summaryCopy').onclick = () => navigator.clipboard.writeText(clean(summary.text)).then(() => $('summaryCopy').textContent = 'Copied');
+$('summaryGo').onclick = async () => {
+  const id = chatId;
+  summarizing.add(id); delete summaryErrors[id]; showSummary();
+  try {
+    const result = await post('/chat/summary', { id, model: $('model').value });
+    if (id === chatId) summary = result;
+  } catch (e) { summaryErrors[id] = e.message; }
+  summarizing.delete(id);
+  if (id === chatId) { showSummary(); renderChats(); }
+};
+const chatAction = (path, body) => flush().then(() => post(path, body)).catch(fail);   // the screen updates from the server's event
+$('newChat').onclick = () => chatAction('/chat/new').then(() => tab(false));
+
+function showView(v) {
+  const switched = v.current !== chatId;
+  if (switched) {
+    if (current) current.abort();
+    live = null; $('question').value = ''; $('summaryDialog').close();
+  }
+  chats = v.chats; chatId = v.current; lines = v.chat.lines; turns = v.chat.turns; summary = v.chat.summary || null;
+  if (live && turns.some(t => t.id === live.id)) live = null;
+  listening = v.listening;
+  apply(v); showListening(); renderChats(); render(); renderTurns();
+  if (switched) { followAnswer(true); followTranscript(true); }
+}
+
+async function ask(kind, question) {
+  if (current) current.abort();
+  const mine = current = new AbortController();
+  const turn = live = { id: String(Date.now()) + Math.random().toString(36).slice(2, 7), kind, question: question || '', answer: '…' };
+  tab(false); renderTurns(); followAnswer(true);
+  const show = text => { turn.answer = text; if (live === turn) { $('answer').lastChild.querySelector('.a').textContent = clean(text); followAnswer(); } };
+  try {
+    await flush();
+    const r = await fetch('/ask', { method:'POST', headers:{ 'X-Copilot':'1' }, signal: mine.signal,
+      body: JSON.stringify({ mode: kind, question, model: $('model').value, rid: turn.id }) });
+    if (!r.ok) throw new Error((await r.json()).error);
+    const reader = r.body.getReader(), decoder = new TextDecoder();
+    let text = '';
+    for (;;) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      text += decoder.decode(value, { stream:true });
+      show(text);
+    }
+  } catch (e) {
+    if (e.name !== 'AbortError') show('Error: ' + e.message);
+  }
+}
+document.querySelectorAll('#actions button').forEach(b => b.onclick = () => ask(b.dataset.mode));
+$('askForm').onsubmit = e => { e.preventDefault(); const q = $('question').value.trim(); if (q) { ask('custom', q); $('question').value = ''; } };
+document.addEventListener('keydown', e => { if (e.ctrlKey && e.key === 'Enter' && !document.querySelector('dialog[open]')) { e.preventDefault(); ask('next'); } });
+$('clear').onclick = () => { $('wipeChats').checked = $('wipeNotes').checked = false; $('resetDialog').showModal(); };
+$('resetCancel').onclick = () => $('resetDialog').close();
+$('resetGo').onclick = async () => {
+  const body = { chats: $('wipeChats').checked, notes: $('wipeNotes').checked };
+  if ((body.chats || body.notes) && !confirm('This permanently deletes the ticked items. Continue?')) return;
+  $('resetGo').disabled = true;
+  try {
+    clearTimeout(saveTimer);
+    if (body.notes) for (const k in pending) delete pending[k]; else await flush();
+    if (current) current.abort();
+    live = null; renderTurns();
+    await post('/reset', body);
+    $('resetDialog').close(); tab(false);
+  } catch (e) { alert('Reset failed: ' + e.message); }
+  $('resetGo').disabled = false;
+};
+$('model').value = localStorage.getItem('model') || 'sonnet';
+$('model').onchange = () => { localStorage.setItem('model', $('model').value); post('/model', { model: $('model').value }).catch(fail); };
+
+(async () => {
+  const s = await (await fetch('/state')).json();
+  fill($('mic'), s.mics, 'mic'); fill($('speaker'), s.speakers, 'speaker');
+  showView(s);
+  $('claude').textContent = s.claude; say(s.status);
+  post('/model', { model: $('model').value }).catch(fail);
+  const events = new EventSource('/events');
+  events.onmessage = m => {
+    const e = JSON.parse(m.data);
+    if (e.type === 'status') return say(e.text);
+    if (e.type === 'view') return showView(e);
+    if (e.type === 'chats') { chats = e.chats; return renderChats(); }
+    if (e.chat !== chatId) return;
+    if (e.type === 'line' && !lines.some(l => l.time === e.line.time && l.speaker === e.line.speaker)) {
+      lines.push(e.line); lines.sort((a, b) => a.time - b.time); render();
+      if (lines.length === 1) renderChats();
+    }
+    if (e.type === 'turn' && !turns.some(t => t.id === e.turn.id)) {
+      turns.push(e.turn);
+      if (live && live.id === e.turn.id) live = null;
+      renderTurns();
+    }
+  };
+  events.onerror = () => say('Lost connection to the app. Is it still running?');
+})();
+</script>
+</body>
+</html>

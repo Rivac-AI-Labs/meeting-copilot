@@ -1,0 +1,11 @@
+faster-whisper
+onnx-asr[hub]
+PyAudioWPatch
+numpy
+pypdfium2
+pillow
+python-docx
+python-pptx
+openpyxl
+xlrd
+striprtf

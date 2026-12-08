@@ -1,0 +1,9 @@
+# Private: your notes, chats, transcripts and local settings. Never commit these.
+data/
+transcripts/
+notes/
+.env
+
+.venv/
+__pycache__/
+*.log
