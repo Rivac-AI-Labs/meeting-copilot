@@ -1,7 +1,11 @@
 # Meeting Copilot
 
-**Live meeting transcription with a "What do I say next?" button, answered by your own Claude subscription.**
-No API key. Speech is turned into text on your own PC.
+**Live meeting transcription with a "What do I say next?" button.**
+
+> ### ✅ Works with your Claude Pro plan
+> **No other subscription to buy. No API key. No API bill.** If you already have Claude Pro (or Max), you have
+> everything you need. Speech-to-text is free and runs on your own PC.
+> Answers count towards your plan's normal usage limits.
 
 Built by [**Rivac AI Labs**](https://rivaclabs.com/), the AI agency that stays accountable after launch.
 
@@ -44,7 +48,7 @@ Built by [**Rivac AI Labs**](https://rivaclabs.com/), the AI agency that stays a
 - Windows 10 or 11 (meeting audio is captured with WASAPI loopback)
 - [Python](https://www.python.org/downloads/) 3.10 or newer, with **Add Python to PATH** ticked during install
 - [Git](https://git-scm.com/downloads), or use **Code → Download ZIP** on GitHub instead
-- A Claude subscription and [Claude Code](https://claude.com/claude-code)
+- A Claude Pro (or Max) plan and [Claude Code](https://claude.com/claude-code), which is included with it
 - About 2 GB of free disk space
 
 ### 2. Sign in to Claude (once)
