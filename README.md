@@ -31,7 +31,8 @@ Built by [**Rivac AI Labs**](https://rivaclabs.com/), the AI agency that stays a
 - View, edit, switch off or delete any note
 
 **After the meeting**
-- **Meeting summary** on demand: overview, discussion points, decisions, action items, pending and backlog
+- **Meeting summary** on demand: overview, discussion points, decisions, action items, pending and backlog,
+  with a styled HTML download
 - Chat history: reopen any meeting and continue with everything remembered
 
 **Speech recognition**
@@ -95,6 +96,8 @@ Keep the black window open. Next time, just double-click `start.bat`.
 
 ### Before the meeting: Modes & notes
 
+![Modes & notes: one system prompt and any number of uploaded notes per mode](docs/modes-and-notes.png)
+
 - A **mode** is one kind of meeting. Each has **one system prompt** and **any number of notes**.
 - Upload your files. The text is extracted and saved; you can view and edit it.
 - Images and scanned PDF pages are read by Claude, so uploading them uses your plan.
@@ -118,7 +121,9 @@ listening. **Reset…** can also delete all history, or all modes and notes.
 
 After you stop listening, press **📋 Meeting summary** under the open chat, then **Generate summary**.
 Nothing is generated until you press the button. The summary is saved with the chat, and you can **Copy** it or
-**Download** it as a text file.
+**Download** it as a nicely styled HTML page (dark theme, colored sections, print-ready).
+
+![The downloadable meeting summary page](docs/summary-page.png)
 
 ### Better transcription
 

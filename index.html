@@ -366,13 +366,58 @@ function showSummary() {
 function openSummary() { showSummary(); $('summaryDialog').showModal(); }
 $('summaryClose').onclick = () => $('summaryDialog').close();
 $('summaryCopy').onclick = () => navigator.clipboard.writeText(clean(summary.text)).then(() => $('summaryCopy').textContent = 'Copied');
+// The downloaded file is one self-contained page: no internet, fonts or scripts needed.
+const SECTIONS = {
+  'OVERVIEW': ['#7aa2ff', '🧭', 'Overview'], 'WHAT WAS DISCUSSED': ['#b58cff', '💬', 'What was discussed'],
+  'DECISIONS': ['#4ade80', '✅', 'Decisions'], 'ACTION ITEMS': ['#ff9f6b', '🎯', 'Action items'],
+  'PENDING AND BACKLOG': ['#fbbf24', '⏳', 'Pending and backlog'],
+};
+const esc = s => s.replace(/[&<>"']/g, c => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[c]));
+function summaryPage(title, when, text) {
+  const cards = []; let card = null;
+  const open = name => { const [color, icon, label] = SECTIONS[name] || ['#9aa4b8', '📌', name.charAt(0) + name.slice(1).toLowerCase()];
+    card = { color, icon, label, items: [], notes: [], name }; cards.push(card); };
+  for (const raw of clean(text).split('\n')) {
+    const line = raw.trim(); if (!line) continue;
+    if (/^[A-Z][A-Z &]{2,}$/.test(line)) open(line);
+    else { if (!card) open('SUMMARY'); const m = line.match(/^[•\-*]\s*(.*)/); (m ? card.items : card.notes).push(m ? m[1] : line); }
+  }
+  const body = cards.map(c => `<section class="card" style="--c:${c.color}"><h2><span class="ic">${c.icon}</span>${esc(c.label)}</h2>` +
+    c.notes.map(n => `<p>${esc(n)}</p>`).join('') +
+    (c.items.length ? `<ul class="${c.name === 'ACTION ITEMS' ? 'todo' : ''}">${c.items.map(i => `<li>${esc(i)}</li>`).join('')}</ul>` : '') + '</section>').join('');
+  const date = when.toLocaleDateString([], { weekday:'long', day:'numeric', month:'long', year:'numeric' }) + ' · ' + when.toLocaleTimeString([], { hour:'2-digit', minute:'2-digit' });
+  return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>${esc(title)} · Meeting summary</title><style>
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;color:#e8ebf4;font:16px/1.65 "Segoe UI",Inter,system-ui,-apple-system,sans-serif;
+ background:radial-gradient(900px 500px at 12% -5%,#2a2250 0,transparent 60%),radial-gradient(800px 500px at 100% 10%,#3a2018 0,transparent 55%),
+ radial-gradient(700px 600px at 50% 120%,#10304a 0,transparent 60%),#0b0d14;background-attachment:fixed}
+.wrap{max-width:860px;margin:0 auto;padding:56px 24px 40px}
+.tag{display:inline-block;font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:#ffb494;background:#ff9f6b1f;border:1px solid #ff9f6b44;padding:4px 12px;border-radius:99px}
+h1{font-size:clamp(28px,5vw,42px);line-height:1.15;margin:16px 0 8px;letter-spacing:-.02em;background:linear-gradient(120deg,#fff,#c9b8ff 60%,#ffb494);-webkit-background-clip:text;background-clip:text;color:transparent}
+.meta{color:#9aa4b8;font-size:14px;margin-bottom:36px}
+.card{position:relative;margin:0 0 18px;padding:22px 26px 20px;border-radius:18px;background:linear-gradient(160deg,#ffffff12,#ffffff06);
+ border:1px solid #ffffff1c;box-shadow:0 10px 30px #0006;backdrop-filter:blur(6px);overflow:hidden;break-inside:avoid}
+.card::before{content:"";position:absolute;left:0;top:0;bottom:0;width:4px;background:var(--c)}
+h2{margin:0 0 10px;font-size:13px;letter-spacing:.12em;text-transform:uppercase;color:var(--c);display:flex;align-items:center;gap:10px}
+.ic{font-size:18px;letter-spacing:0}
+p{margin:0 0 8px}
+ul{list-style:none;margin:0;padding:0}
+li{position:relative;padding:5px 0 5px 24px}
+li::before{content:"";position:absolute;left:4px;top:15px;width:8px;height:8px;border-radius:50%;background:var(--c);box-shadow:0 0 10px var(--c)}
+ul.todo li::before{border-radius:3px;background:none;border:2px solid var(--c);box-shadow:none;width:12px;height:12px;left:2px;top:12px}
+footer{text-align:center;color:#6f7a90;font-size:13px;margin-top:36px}
+@media print{body{background:#fff;color:#111}h1{background:none;color:#111}.card{background:#fff;box-shadow:none;border-color:#ccc}.meta,footer{color:#555}.tag{color:#a34a1f}}
+</style></head><body><div class="wrap">
+<span class="tag">Meeting summary</span><h1>${esc(title)}</h1><div class="meta">${esc(date)}</div>
+${body}<footer>Made with Meeting Copilot · open source</footer></div></body></html>`;
+}
 $('summaryDownload').onclick = () => {
   const title = (chats.find(c => c.id === chatId) || {}).title || 'Meeting';
   const when = new Date(summary.time * 1000);
-  const body = `${title}\nSummary generated ${when.toLocaleString()}\n\n${clean(summary.text)}\n`.replace(/\n/g, '\r\n');
   const name = title.replace(/[^\w\- ]+/g, '').trim().replace(/\s+/g, '-').slice(0, 50) || 'meeting';
-  const link = el('a', { href: URL.createObjectURL(new Blob([body], { type: 'text/plain;charset=utf-8' })),
-    download: `${name}-summary-${when.toISOString().slice(0, 10)}.txt` });
+  const link = el('a', { href: URL.createObjectURL(new Blob([summaryPage(title, when, summary.text)], { type: 'text/html;charset=utf-8' })),
+    download: `${name}-summary-${when.toISOString().slice(0, 10)}.html` });
   document.body.append(link); link.click(); link.remove(); setTimeout(() => URL.revokeObjectURL(link.href), 1000);
 };
 $('summaryGo').onclick = async () => {
