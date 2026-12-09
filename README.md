@@ -117,7 +117,8 @@ the most recent part). Chats do not see each other. **+ New chat** starts blank;
 listening. **Reset…** can also delete all history, or all modes and notes.
 
 After you stop listening, press **📋 Meeting summary** under the open chat, then **Generate summary**.
-Nothing is generated until you press the button. The summary is saved with the chat.
+Nothing is generated until you press the button. The summary is saved with the chat, and you can **Copy** it or
+**Download** it as a text file.
 
 ### Better transcription
 

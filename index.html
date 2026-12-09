@@ -134,7 +134,7 @@
 <dialog id="summaryDialog">
   <h3 id="summaryTitle"></h3>
   <div id="summaryText"></div>
-  <div class="row"><button id="summaryGo" class="primary"></button><button id="summaryCopy">Copy</button><button id="summaryClose" class="push">Close</button></div>
+  <div class="row"><button id="summaryGo" class="primary"></button><button id="summaryCopy">Copy</button><button id="summaryDownload">Download</button><button id="summaryClose" class="push">Close</button></div>
 </dialog>
 
 <dialog id="resetDialog">
@@ -360,12 +360,21 @@ function showSummary() {
     : 'Summary, decisions, action items and pending points from the whole transcript.';
   $('summaryGo').textContent = summary ? 'Generate again' : 'Generate summary';
   $('summaryGo').disabled = busy;
-  $('summaryCopy').hidden = busy || !summary;
+  $('summaryCopy').hidden = $('summaryDownload').hidden = busy || !summary;
   $('summaryCopy').textContent = 'Copy';
 }
 function openSummary() { showSummary(); $('summaryDialog').showModal(); }
 $('summaryClose').onclick = () => $('summaryDialog').close();
 $('summaryCopy').onclick = () => navigator.clipboard.writeText(clean(summary.text)).then(() => $('summaryCopy').textContent = 'Copied');
+$('summaryDownload').onclick = () => {
+  const title = (chats.find(c => c.id === chatId) || {}).title || 'Meeting';
+  const when = new Date(summary.time * 1000);
+  const body = `${title}\nSummary generated ${when.toLocaleString()}\n\n${clean(summary.text)}\n`.replace(/\n/g, '\r\n');
+  const name = title.replace(/[^\w\- ]+/g, '').trim().replace(/\s+/g, '-').slice(0, 50) || 'meeting';
+  const link = el('a', { href: URL.createObjectURL(new Blob([body], { type: 'text/plain;charset=utf-8' })),
+    download: `${name}-summary-${when.toISOString().slice(0, 10)}.txt` });
+  document.body.append(link); link.click(); link.remove(); setTimeout(() => URL.revokeObjectURL(link.href), 1000);
+};
 $('summaryGo').onclick = async () => {
   const id = chatId;
   summarizing.add(id); delete summaryErrors[id]; showSummary();
