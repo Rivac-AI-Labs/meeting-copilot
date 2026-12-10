@@ -7,7 +7,7 @@
 > everything you need. Speech-to-text is free and runs on your own PC.
 > Answers count towards your plan's normal usage limits.
 
-Built by [**Rivac AI Labs**](https://rivaclabs.com/), the AI agency that stays accountable after launch.
+Built by [**Rivac AI Labs**](https://rivaclabs.com/), which builds AI-powered GTM systems for B2B teams.
 
 ![Meeting Copilot: chat history, live transcript, and the answer to "What do I say next?"](docs/screenshot.png)
 
@@ -157,15 +157,15 @@ Issues and pull requests are welcome.
 
 ## About Rivac AI Labs
 
-[**Rivac AI Labs**](https://rivaclabs.com/) designs, builds and runs the software, AI agents and automations that
-growing companies run on, and stays accountable for them after launch. Founded by Rohan Vinay Chaudhary and based
+[**Rivac AI Labs**](https://rivaclabs.com/) builds AI-powered go-to-market (GTM) systems for B2B teams: prospecting and qualification, outreach and
+follow-up, CRM and sales workflows, and pipeline reporting. Founded by Rohan Vinay Chaudhary and based
 in Mumbai, India, working with teams in the United States and worldwide.
 
-**What we do:** AI agents and workflow automation · custom software · voice AI and computer vision ·
-document AI and analytics · AI search optimization (AEO/GEO) · CRM/ERP integration · managed AI support
+**What we do:** AI-powered GTM systems · AI agents and workflow automation · AI search optimization (AEO/GEO) ·
+CRM/ERP integration · data intelligence · managed AI support · custom software
 
 **Want something like this built for your business?**
-[**Book a call**](https://rivaclabs.com/contact) or write to [hello@rivaclabs.com](mailto:hello@rivaclabs.com).
+[**Book a free GTM strategy call**](https://rivaclabs.com/contact) or write to [hello@rivaclabs.com](mailto:hello@rivaclabs.com).
 
 [Website](https://rivaclabs.com/) ·
 [LinkedIn](https://www.linkedin.com/company/rivac-ai-labs/) ·
